@@ -1,0 +1,40 @@
+{
+  "name": "clockwork-sanctum",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "predev": "[ -d node_modules/.bin ] || bun install || npm install",
+    "dev": "vite --port=3000 --host=0.0.0.0",
+    "prebuild": "[ -d node_modules/.bin ] || bun install || npm install",
+    "build": "vite build",
+    "prelint": "[ -d node_modules/.bin ] || bun install || npm install",
+    "lint": "tsc --noEmit",
+    "android:sync": "vite build && npx cap sync android",
+    "android:run": "vite build && npx cap sync android && npx cap run android",
+    "android:open": "npx cap open android",
+    "ios:sync": "vite build && npx cap sync ios",
+    "ios:run": "vite build && npx cap sync ios && npx cap run ios",
+    "ios:open": "npx cap open ios",
+    "mobile:sync": "vite build && npx cap sync"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "^8.0.0",
+    "@capacitor/android": "^8.0.0",
+    "@capacitor/cli": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/haptics": "^8.0.0",
+    "@capacitor/ios": "^8.0.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "react": "^19.0.1",
+    "react-dom": "^19.0.1",
+    "vite": "^8.3.0",
+    "vite-plugin-pwa": "^2.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
+  }
+}

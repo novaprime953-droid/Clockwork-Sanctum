@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <script>
+    (function () {
+      try {
+        var ownDesc = Object.getOwnPropertyDescriptor(window, 'fetch');
+        var protoDesc = typeof Window !== 'undefined' && Window.prototype
+          ? Object.getOwnPropertyDescriptor(Window.prototype, 'fetch')
+          : null;
+        if (
+          (ownDesc && ownDesc.get && !ownDesc.set && ownDesc.configurable) ||
+          (!ownDesc && protoDesc && protoDesc.get && !protoDesc.set)
+        ) {
+          var activeFetch = window.fetch;
+          Object.defineProperty(window, 'fetch', {
+            configurable: true,
+            enumerable: true,
+            get: function () { return activeFetch; },
+            set: function (next) {
+              if (typeof next === 'function') activeFetch = next;
+            }
+          });
+        }
+      } catch (_err) {}
+      window.addEventListener('error', function (ev) {
+        var file = ev && typeof ev.filename === 'string' ? ev.filename : '';
+        var msg = ev && typeof ev.message === 'string' ? ev.message : '';
+        if (
+          file.indexOf('chrome-extension://') === 0 ||
+          file.indexOf('moz-extension://') === 0 ||
+          (msg.indexOf('Cannot set property fetch') !== -1 && file && file.indexOf(window.location.origin) !== 0)
+        ) {
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+        }
+      }, true);
+    })();
+  </script>
+  <title>Clockwork Sanctum</title>
+  <meta name="description" content="Sunlit isometric clockwork puzzle-chase in Three.js where you bounce golden sunbeams to shatter Stone Gargoyles, outsmart the stalking Shadow Rogue, and summon Mage's Astral Aid." />
+  <meta property="og:title" content="Clockwork Sanctum" />
+  <meta property="og:description" content="Sunlit isometric clockwork puzzle-chase in Three.js where you bounce golden sunbeams to shatter Stone Gargoyles, outsmart the stalking Shadow Rogue, and summon Mage's Astral Aid." />
+  <meta name="theme-color" content="#4FA6E8" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sanctum" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #4FA6E8;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      z-index: 1;
+    }
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+      touch-action: none;
+    }
+    #hud-root {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 20;
+    }
+    #root {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+  </style>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="canvas-container">
+    <canvas id="game-canvas"></canvas>
+  </div>
+  <div id="hud-root"></div>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

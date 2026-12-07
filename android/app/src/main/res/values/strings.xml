@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Clockwork Sanctum</string>
+    <string name="title_activity_main">Clockwork Sanctum</string>
+    <string name="package_name">com.clockworksanctum.game</string>
+    <string name="custom_url_scheme">com.clockworksanctum.game</string>
+    <!-- Replace with your real AdMob App ID from AdMob Console before Play Store release -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
+</resources>

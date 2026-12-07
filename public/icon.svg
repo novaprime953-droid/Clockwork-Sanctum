@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="skyBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#60BAFF" />
+      <stop offset="100%" stop-color="#2D7EC4" />
+    </linearGradient>
+    <linearGradient id="brassRim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF2A8" />
+      <stop offset="50%" stop-color="#E5A229" />
+      <stop offset="100%" stop-color="#9A5B0B" />
+    </linearGradient>
+    <linearGradient id="stoneBody" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6B4D33" />
+      <stop offset="100%" stop-color="#3B2616" />
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="35%" stop-color="#FFE46B" />
+      <stop offset="78%" stop-color="#F29B1D" />
+      <stop offset="100%" stop-color="#D46A08" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="url(#skyBg)" />
+  <rect x="38" y="38" width="436" height="436" rx="88" fill="url(#stoneBody)" stroke="url(#brassRim)" stroke-width="18" />
+  <circle cx="256" cy="256" r="146" fill="none" stroke="url(#brassRim)" stroke-width="16" stroke-dasharray="34 18" />
+  <circle cx="256" cy="256" r="118" fill="url(#sunGlow)" />
+  <polygon points="256,118 358,256 256,394 154,256" fill="#46DCFF" stroke="#E8FCFF" stroke-width="10" opacity="0.92" />
+  <polygon points="256,154 322,256 256,358 190,256" fill="#FFF7D6" opacity="0.88" />
+  <circle cx="256" cy="256" r="30" fill="#FFD44D" stroke="#4D2B07" stroke-width="8" />
+</svg>

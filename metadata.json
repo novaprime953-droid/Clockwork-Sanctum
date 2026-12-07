@@ -1,0 +1,8 @@
+{
+  "name": "Clockwork Sanctum",
+  "description": "Sunlit isometric clockwork puzzle-chase in Three.js where you bounce golden sunbeams to shatter Stone Gargoyles, outsmart the stalking Shadow Rogue, and summon Mage's Astral Aid.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

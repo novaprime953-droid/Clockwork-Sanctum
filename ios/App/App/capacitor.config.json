@@ -1,0 +1,20 @@
+{
+	"appId": "com.clockworksanctum.game",
+	"appName": "Clockwork Sanctum",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	},
+	"ios": {
+		"contentInset": "always"
+	},
+	"plugins": {
+		"AdMob": {
+			"initializeForTesting": false
+		}
+	},
+	"packageClassList": [
+		"AdMobPlugin",
+		"HapticsPlugin"
+	]
+}
