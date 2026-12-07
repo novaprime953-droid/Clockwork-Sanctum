@@ -309,6 +309,9 @@ export function SettingsModal({ open, onClose }: SettingsModalProps) {
           <span className="cs-shop-footer-note">
             All audio &amp; haptic preferences save automatically to this device.
           </span>
+          <a className="cs-settings-privacy-link" href="./privacy-policy.html">
+            Privacy Policy
+          </a>
           <button
             type="button"
             className="cs-vic-btn is-primary"
