@@ -5019,7 +5019,14 @@
       }
     }
 
-    updateAuditTelemetry();
+    // Lightweight stopped-skating check per frame; full terrain/overlap audit runs lazily in getAuditMetrics()
+    for (i = 0; i < _activeHeroes.length; i++) {
+      var sh = _activeHeroes[i];
+      if (sh.defeated || !sh.root.visible) continue;
+      if (sh.legSwingAmp > 0.05 && Math.hypot(sh.x - sh.prevX, sh.z - sh.prevZ) < 0.0005) {
+        _auditMetrics.stoppedSkatingFrames += 1;
+      }
+    }
   }
 
   function updateRogueVillainUnit(r, dt, elapsed) {
@@ -5437,6 +5444,7 @@
   }
 
   function getAuditMetrics() {
+    updateAuditTelemetry();
     return {
       maxFootDriftM: _auditMetrics.maxFootDriftM,
       overlapPairs: _auditMetrics.overlapPairs,

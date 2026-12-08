@@ -60,6 +60,12 @@
   var audioUnlocked = false;
   var simBuildsSceneOnLoad = false;
   var lastBuiltLevelRef = null;
+  var _isMobilePerfDevice = false;
+  var _isSoftwareGlDevice = false;
+  var _dprCap = 1.75;
+  var _dynamicDprScale = 1.0;
+  var _perfScaleCounter = 0;
+  var _resizeTimer = null;
 
   // Isometric orbital camera state
   // Default: pos (18.0, 20.2, 21.8) looking at target (0.0, -1.45, 0.0), fov 34.0
@@ -229,6 +235,8 @@
     var mobileScale = 1.0;
     if (aspect < 1.0) {
       mobileScale = Math.min(1.52, Math.max(1.12, 1.06 + (1.0 - aspect) * 0.72));
+    } else if (h < 540) {
+      mobileScale = 1.07;
     } else if (w < 920) {
       mobileScale = 1.08;
     }
@@ -1220,7 +1228,17 @@
       if (lower === 'e' && camState.orbitKeyDir > 0) camState.orbitKeyDir = 0;
     });
 
+    function scheduleResize() {
+      handleResize();
+      if (_resizeTimer) clearTimeout(_resizeTimer);
+      _resizeTimer = setTimeout(handleResize, 120);
+    }
+
     window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', scheduleResize);
+    if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+      window.visualViewport.addEventListener('resize', handleResize);
+    }
   }
 
   function cycleActiveHero() {
@@ -1427,9 +1445,15 @@
     if (window.GAME.World && typeof window.GAME.World.setTileHighlights === 'function') {
       window.GAME.World.setTileHighlights(state.validHighlights || []);
     }
-    var levelRef = state.tiles || state.levelId;
-    if (levelRef !== lastBuiltLevelRef && !urlFlags.needsWarmup) {
-      camState.goalDist = getAdaptiveCameraDist(DEFAULT_DIST);
+    var levelRefSync = state.tiles || state.levelId;
+    if (levelRefSync !== lastBuiltLevelRef) {
+      lastBuiltLevelRef = levelRefSync;
+      if (!urlFlags.needsWarmup) {
+        camState.goalDist = getAdaptiveCameraDist(DEFAULT_DIST);
+      }
+    }
+    if (renderer && renderer.shadowMap && renderer.shadowMap.enabled && !renderer.shadowMap.autoUpdate) {
+      renderer.shadowMap.needsUpdate = true;
     }
 
     if (window.GAME.HUD && typeof window.GAME.HUD.render === 'function') {
@@ -1438,11 +1462,19 @@
     applyHudVisibility(urlFlags.hudVisible);
   }
 
+  function computeEffectiveDpr() {
+    var nativeDpr = window.devicePixelRatio || 1;
+    var baseCap = _isSoftwareGlDevice ? 1.0 : (_isMobilePerfDevice ? 1.35 : 1.75);
+    _dprCap = Math.min(nativeDpr, baseCap);
+    return Math.max(0.85, Math.min(_dprCap, _dprCap * _dynamicDprScale));
+  }
+
   function handleResize() {
     if (!renderer || !camera) return;
-    var w = Math.max(1, window.innerWidth || 1280);
-    var h = Math.max(1, window.innerHeight || 720);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    var vv = window.visualViewport;
+    var w = Math.max(1, Math.round((vv && vv.width) ? vv.width : (window.innerWidth || 1280)));
+    var h = Math.max(1, Math.round((vv && vv.height) ? vv.height : (window.innerHeight || 720)));
+    renderer.setPixelRatio(computeEffectiveDpr());
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -1542,6 +1574,25 @@
     if (rawDtMs > 0.1 && rawDtMs < 250.0) {
       emaFrameMs = emaFrameMs * 0.88 + rawDtMs * 0.12;
       smoothFps = 1000.0 / Math.max(1.0, emaFrameMs);
+
+      if (!urlFlags.needsWarmup && _isMobilePerfDevice) {
+        _perfScaleCounter += 1;
+        if (_perfScaleCounter >= 48) {
+          _perfScaleCounter = 0;
+          var nextScale = _dynamicDprScale;
+          if (smoothFps < 36.0 && _dynamicDprScale > 0.72) {
+            nextScale = Math.max(0.72, _dynamicDprScale - 0.14);
+          } else if (smoothFps < 46.0 && _dynamicDprScale > 0.84) {
+            nextScale = Math.max(0.84, _dynamicDprScale - 0.08);
+          } else if (smoothFps > 57.5 && _dynamicDprScale < 1.0) {
+            nextScale = Math.min(1.0, _dynamicDprScale + 0.06);
+          }
+          if (Math.abs(nextScale - _dynamicDprScale) >= 0.04 && renderer) {
+            _dynamicDprScale = nextScale;
+            renderer.setPixelRatio(computeEffectiveDpr());
+          }
+        }
+      }
     }
 
     var dt = Math.min(Math.max(rawDtMs * 0.001, 1.0 / 240.0), 0.05);
@@ -1624,8 +1675,13 @@
     _groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     _planeHitPt = new THREE.Vector3();
 
-    var width = Math.max(1, window.innerWidth || 1280);
-    var height = Math.max(1, window.innerHeight || 720);
+    var vvInit = window.visualViewport;
+    var width = Math.max(1, Math.round((vvInit && vvInit.width) ? vvInit.width : (window.innerWidth || 1280)));
+    var height = Math.max(1, Math.round((vvInit && vvInit.height) ? vvInit.height : (window.innerHeight || 720)));
+    var isTouchCap = ('ontouchstart' in window) || ((navigator.maxTouchPoints || 0) > 0);
+    var isMobileUa = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    _isMobilePerfDevice = Boolean((isTouchCap && Math.min(width, height) <= 920) || isMobileUa);
+
     var cfgCam = (window.GAME.CONFIG && window.GAME.CONFIG.CAMERA) || {};
     camState.minDist = cfgCam.minDistance || 15.0;
     camState.maxDist = Math.max(68.0, cfgCam.maxDistance || 68.0);
@@ -1635,18 +1691,24 @@
 
     renderer = new THREE.WebGLRenderer({
       canvas: canvas,
-      antialias: true,
+      antialias: !_isMobilePerfDevice,
       alpha: false,
       powerPreference: 'high-performance',
-      preserveDrawingBuffer: true
+      preserveDrawingBuffer: Boolean(urlFlags.needsWarmup)
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    try {
+      var glCtx = renderer.getContext();
+      var dbgExt = glCtx && glCtx.getExtension('WEBGL_debug_renderer_info');
+      var glRendStr = dbgExt ? String(glCtx.getParameter(dbgExt.UNMASKED_RENDERER_WEBGL) || '') : String((glCtx && glCtx.getParameter(glCtx.RENDERER)) || '');
+      _isSoftwareGlDevice = /SwiftShader|llvmpipe|Software Rasterizer|Microsoft Basic Render/i.test(glRendStr);
+    } catch (_glErr) {}
+    renderer.setPixelRatio(computeEffectiveDpr());
     renderer.setSize(width, height, false);
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 0.95;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.enabled = !_isSoftwareGlDevice;
+    renderer.shadowMap.type = _isMobilePerfDevice ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 
     instrumentWebGLShaderChecks(renderer.getContext());
 
@@ -1742,6 +1804,12 @@
     // Step warmup frames unconditionally (2 on standard boot, 60 on ?thumb=1 / ?bench=1..4 / ?closeup=1..6),
     // render Frame 1 to compile/upload GPU prewarm pools and fire onAfterRender auto-hide,
     // then render steady-state Frame 2 so renderer.info.render.calls immediately reflects runtime drawCalls (<= 349 < 480)
+    if (!_isSoftwareGlDevice && renderer && typeof renderer.compile === 'function') {
+      try {
+        renderer.compile(scene, camera);
+      } catch (_cmpErr) {}
+    }
+
     var warmDt = 1.0 / 60.0;
     var warmCount = urlFlags.needsWarmup ? 60 : 2;
     for (var w = 0; w < warmCount; w++) {

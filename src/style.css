@@ -22,7 +22,9 @@ body {
   padding: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   overflow: hidden;
+  overscroll-behavior: none;
   background: linear-gradient(180deg, #4fa6e8 0%, #8fd3ff 100%);
   font-family: 'Trebuchet MS', 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
   color: #fff8e8;
@@ -30,6 +32,8 @@ body {
   -moz-osx-font-smoothing: grayscale;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
 }
 
 #game-canvas,
@@ -39,9 +43,11 @@ body {
   left: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   display: block;
   z-index: 1;
   outline: none;
+  touch-action: none;
 }
 
 body > canvas,
@@ -63,6 +69,7 @@ body > canvas,
   bottom: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   pointer-events: none;
   z-index: 20;
   font-variant-numeric: tabular-nums;
@@ -2120,12 +2127,11 @@ body.hud-off #hud-root {
 
 .cs-welcome-logo {
   display: block;
-  height: clamp(184px, 36.5vh, 272px);
+  height: clamp(184px, 36.5dvh, 272px);
   width: auto;
   max-width: 90vw;
-  filter:
-    drop-shadow(0 10px 20px rgba(24, 15, 8, 0.48))
-    drop-shadow(0 0 22px rgba(255, 224, 108, 0.28));
+  filter: drop-shadow(0 8px 14px rgba(24, 15, 8, 0.44));
+  will-change: transform;
   animation: csWelcomeLogoFloat 4.4s ease-in-out infinite;
 }
 
@@ -2141,13 +2147,13 @@ body.hud-off #hud-root {
 /* Center Stacked Tactile Stone Slab Buttons (PLAY + 4 SKY ISLANDS) */
 .cs-welcome-menu {
   position: absolute;
-  top: clamp(204px, 41.2vh, 306px);
+  top: clamp(204px, 41.2dvh, 306px);
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(6px, 1.1vh, 10px);
+  gap: clamp(6px, 1.1dvh, 10px);
   z-index: 65;
 }
 
@@ -2163,34 +2169,27 @@ body.hud-off #hud-root {
   align-items: center;
   justify-content: center;
   outline: none;
-  filter: drop-shadow(0 8px 15px rgba(20, 13, 8, 0.50));
-  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), filter 0.14s ease;
+  filter: drop-shadow(0 6px 10px rgba(20, 13, 8, 0.46));
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .cs-welcome-slab-btn.is-play {
+  will-change: transform;
   animation: csPlayPulse 2.8s ease-in-out infinite;
 }
 
 @keyframes csPlayPulse {
   0%, 100% {
-    filter:
-      drop-shadow(0 8px 15px rgba(20, 13, 8, 0.50))
-      drop-shadow(0 0 10px rgba(255, 214, 88, 0.22));
+    transform: scale(1);
   }
   50% {
-    filter:
-      drop-shadow(0 10px 18px rgba(20, 13, 8, 0.54))
-      drop-shadow(0 0 20px rgba(255, 222, 104, 0.52));
+    transform: scale(1.03);
   }
 }
 
 .cs-welcome-slab-btn:hover {
   animation: none;
   transform: translateY(-3px) scale(1.04);
-  filter:
-    brightness(1.06)
-    drop-shadow(0 12px 18px rgba(20, 13, 8, 0.56))
-    drop-shadow(0 0 18px rgba(255, 224, 104, 0.55));
 }
 
 .cs-welcome-slab-btn:active {
@@ -2600,11 +2599,50 @@ body.hud-off #hud-root {
 
 @media (max-width: 680px) {
   .cs-welcome-mascot.is-warrior,
-  .cs-welcome-mascot.is-rogue {
+  .cs-welcome-mascot.is-rogue,
+  .cs-welcome-mascot.is-mage {
     display: none;
   }
   .cs-islands-grid {
     grid-template-columns: 1fr;
+  }
+  .cs-welcome-logo-wrap {
+    top: max(8px, env(safe-area-inset-top));
+  }
+  .cs-welcome-logo {
+    height: clamp(128px, 24.5dvh, 198px);
+    max-width: 86vw;
+  }
+  .cs-welcome-menu {
+    top: calc(max(8px, env(safe-area-inset-top)) + clamp(134px, 25.5dvh, 206px));
+    width: min(352px, calc(100vw - 24px));
+    gap: clamp(5px, 0.9dvh, 8px);
+  }
+  .cs-welcome-slab-btn.is-play img {
+    height: clamp(54px, 9.2dvh, 72px);
+  }
+  .cs-welcome-slab-btn.is-islands img {
+    height: clamp(44px, 7.6dvh, 58px);
+  }
+  .cs-welcome-menu-row {
+    width: 100%;
+    gap: 6px;
+  }
+  .cs-welcome-hub-pill {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 10.5px;
+  }
+  .cs-welcome-streak-notice {
+    width: min(328px, calc(100vw - 24px));
+    padding: 6px 9px;
+  }
+  .cs-welcome-cubes {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+  .cs-welcome-cube-btn img {
+    height: clamp(48px, 8.6dvh, 64px);
   }
 }
 
@@ -2627,12 +2665,12 @@ body.hud-off #hud-root {
 
 @media (max-width: 900px) {
   .cs-top-center {
-    top: 66px;
-    max-width: 94vw;
+    top: calc(max(8px, env(safe-area-inset-top)) + 56px);
+    max-width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
   .cs-floating-bgm-btn {
-    top: 98px;
-    right: 10px;
+    top: calc(max(8px, env(safe-area-inset-top)) + 88px);
+    right: max(10px, env(safe-area-inset-right));
     min-height: 38px;
     padding: 0 10px;
     font-size: 11px;
@@ -2646,25 +2684,25 @@ body.hud-off #hud-root {
     display: none;
   }
   .cs-hero-deck {
-    bottom: 50px;
-    left: 8px;
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 48px);
+    left: max(8px, env(safe-area-inset-left));
   }
   .cs-gargoyle-deck {
-    bottom: 50px;
-    right: 8px;
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 48px);
+    right: max(8px, env(safe-area-inset-right));
   }
   .cs-action-bar {
-    bottom: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
   }
   .cs-collector-card,
   .cs-collector-card.is-astral-aid,
   .cs-collector-card.is-rogue-villain {
     width: 78px;
-    height: 112px;
+    height: 110px;
   }
   .cs-collector-card.is-gargoyle {
     width: 72px;
-    height: 110px;
+    height: 108px;
   }
   .cs-card-desc-sub,
   .cs-gargoyle-status-sub {
@@ -2684,15 +2722,15 @@ body.hud-off #hud-root {
   }
   .cs-floating-bgm-btn {
     top: calc(max(6px, env(safe-area-inset-top)) + 90px);
-    right: 8px;
+    right: max(8px, env(safe-area-inset-right));
   }
   .cs-top-left {
-    left: 6px;
+    left: max(6px, env(safe-area-inset-left));
     transform: scale(0.84);
     transform-origin: top left;
   }
   .cs-top-right {
-    right: 6px;
+    right: max(6px, env(safe-area-inset-right));
     transform: scale(0.84);
     transform-origin: top right;
   }
@@ -2701,59 +2739,146 @@ body.hud-off #hud-root {
   }
   .cs-victory-banner,
   .cs-ambush-banner {
-    width: 92vw;
-    top: 96px;
+    width: min(370px, calc(100vw - 20px));
+    top: calc(max(8px, env(safe-area-inset-top)) + 88px);
   }
   .cs-victory-actions {
     flex-wrap: wrap;
     justify-content: center;
   }
+  .cs-sanctum-hub,
+  .cs-welcome-drawer {
+    width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    padding: 12px 13px;
+  }
 }
 
 @media (max-height: 680px) {
   .cs-welcome-logo {
-    height: clamp(148px, 32vh, 224px);
+    height: clamp(134px, 28dvh, 210px);
   }
   .cs-welcome-menu {
-    top: clamp(174px, 37vh, 268px);
+    top: clamp(152px, 32dvh, 248px);
     gap: 5px;
   }
   .cs-welcome-slab-btn.is-play img {
-    height: clamp(58px, 11vh, 78px);
+    height: clamp(54px, 10dvh, 74px);
   }
   .cs-welcome-slab-btn.is-islands img {
-    height: clamp(46px, 8.8vh, 62px);
+    height: clamp(44px, 8.2dvh, 60px);
   }
 }
 
+/* Mobile & tablet landscape optimization: preserve Hero/Astral Aid & split Welcome layout */
 @media (max-height: 540px) {
-  .cs-collector-card,
-  .cs-collector-card.is-astral-aid,
-  .cs-collector-card.is-rogue-villain,
-  .cs-collector-card.is-gargoyle {
-    height: 102px;
+  .cs-welcome-mascot {
+    display: none !important;
+  }
+  .cs-welcome-logo-wrap {
+    top: 42%;
+    left: max(22px, calc(env(safe-area-inset-left) + 18px));
+    transform: translateY(-50%);
+  }
+  .cs-welcome-logo {
+    height: clamp(118px, 46dvh, 186px);
+    max-width: 40vw;
+  }
+  .cs-welcome-menu {
+    top: 43%;
+    left: auto;
+    right: max(18px, calc(env(safe-area-inset-right) + 14px));
+    transform: translateY(-50%);
+    width: min(360px, 52vw);
+    gap: 5px;
+  }
+  .cs-welcome-slab-btn.is-play img {
+    height: clamp(46px, 14dvh, 64px);
+  }
+  .cs-welcome-slab-btn.is-islands img {
+    height: clamp(38px, 11.5dvh, 52px);
+  }
+  .cs-welcome-menu-row {
+    gap: 5px;
+  }
+  .cs-welcome-hub-pill {
+    height: 28px;
+    padding: 0 9px;
+    font-size: 10px;
+  }
+  .cs-welcome-streak-notice {
+    width: 100%;
+    padding: 5px 8px;
+  }
+  .cs-welcome-cubes {
+    bottom: max(6px, env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+  .cs-welcome-cube-btn img {
+    height: clamp(40px, 12.5dvh, 54px);
+  }
+  .cs-top-left {
+    top: max(6px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    transform: scale(0.78);
+    transform-origin: top left;
+  }
+  .cs-top-right {
+    top: max(6px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    transform: scale(0.78);
+    transform-origin: top right;
   }
   .cs-top-center {
-    top: max(8px, env(safe-area-inset-top));
+    top: max(6px, env(safe-area-inset-top));
+    max-width: 46vw;
   }
   .cs-floating-bgm-btn {
-    top: calc(max(8px, env(safe-area-inset-top)) + 64px);
-    right: max(10px, env(safe-area-inset-right));
-    min-height: 36px;
+    top: calc(max(6px, env(safe-area-inset-top)) + 54px);
+    right: max(8px, env(safe-area-inset-right));
+    min-height: 34px;
+    padding: 0 9px;
+    font-size: 10.5px;
   }
   .cs-ribbon-goal {
     display: none;
   }
-}
-
-@media (max-height: 460px) {
-  .cs-hero-deck,
+  .cs-hero-deck {
+    display: flex !important;
+    bottom: calc(max(6px, env(safe-area-inset-bottom)) + 44px);
+    left: max(8px, env(safe-area-inset-left));
+    gap: 5px;
+  }
   .cs-gargoyle-deck {
+    display: flex !important;
+    bottom: calc(max(6px, env(safe-area-inset-bottom)) + 44px);
+    right: max(8px, env(safe-area-inset-right));
+    gap: 5px;
+  }
+  .cs-collector-card.is-gargoyle {
+    display: none !important;
+  }
+  .cs-collector-card,
+  .cs-collector-card.is-astral-aid,
+  .cs-collector-card.is-rogue-villain {
+    width: 68px;
+    height: 86px;
+  }
+  .cs-collector-card .cs-card-desc,
+  .cs-collector-card.is-rogue-villain .cs-card-desc {
     display: none;
   }
   .cs-action-bar {
     bottom: max(6px, env(safe-area-inset-bottom));
-    height: 42px;
+    height: 40px;
+    padding: 3px 6px;
+    max-width: calc(100vw - 170px);
+    overflow-x: auto;
+  }
+  .cs-sanctum-hub,
+  .cs-welcome-drawer {
+    max-height: calc(100dvh - 14px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    max-width: calc(100vw - 18px - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
 }
 
@@ -2775,28 +2900,28 @@ body.hud-off #hud-root {
     bottom: max(56px, calc(env(safe-area-inset-bottom) + 52px));
   }
   .cs-action-bar {
-    height: 48px;
+    height: 46px;
     padding: 4px 8px;
     bottom: max(8px, env(safe-area-inset-bottom));
-    max-width: calc(100vw - 16px);
+    max-width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
     overflow-x: auto;
   }
   .cs-act-btn {
-    min-height: 40px;
-    min-width: 44px;
-    padding: 0 10px;
+    min-height: 38px;
+    min-width: 42px;
+    padding: 0 9px;
     font-size: 10.5px;
   }
   .cs-act-btn.is-cam {
-    min-width: 40px;
+    min-width: 38px;
     font-size: 15px;
   }
   .cs-floating-bgm-btn {
-    min-height: 44px;
+    min-height: 40px;
     right: max(10px, env(safe-area-inset-right));
   }
   .cs-welcome-cubes {
-    bottom: max(12px, env(safe-area-inset-bottom));
+    bottom: max(10px, env(safe-area-inset-bottom));
   }
 }
 
@@ -2995,12 +3120,11 @@ body.hud-off #hud-root {
 .cs-shop-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(14, 10, 7, 0.72);
-  backdrop-filter: blur(5px);
+  background: rgba(14, 10, 7, 0.84);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   pointer-events: auto;
   z-index: 95;
 }
@@ -3304,10 +3428,9 @@ body.hud-off #hud-root {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   pointer-events: auto;
-  background: rgba(14, 10, 6, 0.56);
-  backdrop-filter: blur(4px);
+  background: rgba(14, 10, 6, 0.72);
   animation: csLvlCompFadeIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
@@ -3322,7 +3445,7 @@ body.hud-off #hud-root {
 
 .cs-lvlcomp-card {
   width: min(500px, 100%);
-  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow-y: auto;
   padding: 20px 22px 18px;
   border-radius: 18px;
@@ -3703,19 +3826,18 @@ body.hud-off #hud-root {
 .cs-settings-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(14, 10, 7, 0.74);
-  backdrop-filter: blur(5px);
+  background: rgba(14, 10, 7, 0.84);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   pointer-events: auto;
   z-index: 96;
 }
 
 .cs-settings-card {
   width: min(540px, 95vw);
-  max-height: min(88vh, 620px);
+  max-height: min(88dvh, 620px);
   display: flex;
   flex-direction: column;
   border-radius: 20px;
@@ -4186,7 +4308,23 @@ body.hud-off #hud-root {
   font-size: 11px;
 }
 
+@media (max-width: 600px), (max-height: 540px) {
+  .cs-shop-card,
+  .cs-settings-card,
+  .cs-lvlcomp-card {
+    width: calc(100vw - 16px - env(safe-area-inset-left) - env(safe-area-inset-right));
+    max-height: calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
 
-
-
+@media (pointer: coarse) {
+  .cs-shop-body,
+  .cs-settings-body,
+  .cs-drawer-body,
+  .cs-hub-body,
+  .cs-lvlcomp-card {
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+  }
+}
 

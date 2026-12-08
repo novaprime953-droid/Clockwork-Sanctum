@@ -100,7 +100,7 @@ define(['./workbox-f0c192c2'], (function (workbox) { 'use strict';
     "revision": "62f4dfeb754fa0c2833cd6f3c3163feb"
   }, {
     "url": "index.html",
-    "revision": "1705f9af57fa75b1c2f864736c6cb842"
+    "revision": "77212954fb17b720fcdea28b817ac076"
   }, {
     "url": "icon.svg",
     "revision": "0d0f65753077b100e1e30c30996e862c"
@@ -118,13 +118,13 @@ define(['./workbox-f0c192c2'], (function (workbox) { 'use strict';
     "revision": "11f06d64adafd946fece294c4d202374"
   }, {
     "url": "js/vfx-post.js",
-    "revision": "7a56585084dbf3d22e02ea1c4b212bbd"
+    "revision": "7e8dc8c949d7c2b78fd8164bb8030eee"
   }, {
     "url": "js/vfx-manager.js",
     "revision": "c952aa7a1c2cae16a8462069fa04101b"
   }, {
     "url": "js/units.js",
-    "revision": "495f93501d0d05126dfa4e6905502779"
+    "revision": "3981a3e62e405436b734847d3d0daf75"
   }, {
     "url": "js/tutorial-manager.js",
     "revision": "0cbbf60f5d80f8e63a40d665c24c1f36"
@@ -142,7 +142,7 @@ define(['./workbox-f0c192c2'], (function (workbox) { 'use strict';
     "revision": "bef1fb4f243ca443d8b998feae38716b"
   }, {
     "url": "js/main.js",
-    "revision": "9381b6e1226c4c1fa2c2a1675d2169c7"
+    "revision": "75fbefea5a2aea4121b5cbd39c9b0556"
   }, {
     "url": "js/levels.js",
     "revision": "d7e2aae7ffb1d5a9069774656a857fda"
@@ -168,16 +168,16 @@ define(['./workbox-f0c192c2'], (function (workbox) { 'use strict';
     "url": "js/audio.js",
     "revision": "1d95c1386d2069ad14c82691a9879edb"
   }, {
-    "url": "assets/web-B0n9ooY6.js",
+    "url": "assets/web-BKAlX-wj.js",
     "revision": null
   }, {
-    "url": "assets/web-3fgSiIrp.js",
+    "url": "assets/web-5JoKBViz.js",
     "revision": null
   }, {
-    "url": "assets/index-SmHvZqbE.js",
+    "url": "assets/index-tEX44duU.js",
     "revision": null
   }, {
-    "url": "assets/index-DanVQoha.css",
+    "url": "assets/index-CA58RAQj.css",
     "revision": null
   }, {
     "url": "assets/welcome/mascot_warrior.png",

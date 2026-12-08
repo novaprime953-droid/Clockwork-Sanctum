@@ -42,6 +42,10 @@
   var _moteSeeds = null;
   var _moteBasePos = null;
   var MOTE_COUNT = 56;
+  var _isMobileGpu = false;
+  var _isSoftwareGpu = false;
+  var _moteAccum = 0.0;
+  var _shadowAccum = 0.0;
 
   // Pre-allocated vectors for zero-GC per-frame camera micro-shake & flash
   var _savedCamPos = null;
@@ -199,10 +203,10 @@
       tempMats[mIdx].dispose();
     }
 
-    // Hardware GPU PMREM Whiteout Audit: verify 0 alpha===255 texels
+    // Hardware GPU PMREM Whiteout Audit: verify 0 alpha===255 texels (skip sync GPU readback on mobile)
     _pmremInvalidTexels = 0;
     try {
-      if (rt && rt.width > 0 && rt.height > 0 && typeof renderer.readRenderTargetPixels === 'function') {
+      if (!_isMobileGpu && rt && rt.width > 0 && rt.height > 0 && typeof renderer.readRenderTargetPixels === 'function') {
         var sampleW = Math.min(64, rt.width);
         var sampleH = Math.min(64, rt.height);
         var pixelBuf = new Uint8Array(sampleW * sampleH * 4);
@@ -291,10 +295,33 @@
     return _motePoints;
   }
 
+  function detectGpuProfile(renderer) {
+    var touch = ('ontouchstart' in window) || ((navigator.maxTouchPoints || 0) > 0);
+    var smallScreen = Math.min(window.innerWidth || 1280, window.innerHeight || 720) <= 920;
+    var mobileUa = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+    _isMobileGpu = Boolean((touch && smallScreen) || mobileUa);
+    _isSoftwareGpu = false;
+    try {
+      var gl = renderer && typeof renderer.getContext === 'function' ? renderer.getContext() : null;
+      if (gl) {
+        var dbg = gl.getExtension('WEBGL_debug_renderer_info');
+        var rStr = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : String(gl.getParameter(gl.RENDERER) || '');
+        if (/SwiftShader|llvmpipe|Software Rasterizer|Microsoft Basic Render/i.test(rStr)) {
+          _isSoftwareGpu = true;
+        }
+      }
+    } catch (_err) {}
+    if (_isMobileGpu || _isSoftwareGpu) {
+      MOTE_COUNT = 28;
+    }
+  }
+
   function init(renderer, scene, camera) {
     _renderer = renderer || _renderer;
     _scene = scene || _scene;
     _camera = camera || _camera;
+
+    detectGpuProfile(_renderer);
 
     if (!_savedCamPos) {
       _savedCamPos = new THREE.Vector3();
@@ -307,8 +334,12 @@
       _renderer.outputEncoding = THREE.sRGBEncoding;
       _renderer.toneMapping = THREE.ACESFilmicToneMapping;
       _renderer.toneMappingExposure = BASE_EXPOSURE;
-      _renderer.shadowMap.enabled = true;
-      _renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      _renderer.shadowMap.enabled = !_isSoftwareGpu;
+      _renderer.shadowMap.type = _isMobileGpu ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
+      if (_isMobileGpu) {
+        _renderer.shadowMap.autoUpdate = false;
+        _renderer.shadowMap.needsUpdate = true;
+      }
       if ('physicallyCorrectLights' in _renderer) {
         _renderer.physicallyCorrectLights = false;
       }
@@ -334,8 +365,9 @@
       _sunLight = new THREE.DirectionalLight(0xFFECC8, BASE_SUN_INTENSITY);
       _sunLight.position.set(-15.5, 20.5, 11.5);
       _sunLight.target.position.set(0.0, -0.5, 0.0);
-      _sunLight.castShadow = true;
-      _sunLight.shadow.mapSize.set(2048, 2048);
+      _sunLight.castShadow = !_isSoftwareGpu;
+      var smRes = _isMobileGpu ? 1024 : 2048;
+      _sunLight.shadow.mapSize.set(smRes, smRes);
       _sunLight.shadow.camera.near = 4.0;
       _sunLight.shadow.camera.far = 48.0;
       _sunLight.shadow.camera.left = -12.2;
@@ -344,7 +376,7 @@
       _sunLight.shadow.camera.bottom = -12.2;
       _sunLight.shadow.bias = -0.00035;
       _sunLight.shadow.normalBias = 0.018;
-      _sunLight.shadow.radius = 1.45;
+      _sunLight.shadow.radius = _isMobileGpu ? 1.0 : 1.45;
       _lightRig.add(_sunLight);
       _lightRig.add(_sunLight.target);
 
@@ -365,13 +397,16 @@
       _frontFillLight.castShadow = false;
       _lightRig.add(_frontFillLight);
 
-      // 5. Four Warm Flickering PointLights anchored at the 4 corner braziers
+      // 5. Warm Flickering PointLights anchored at corner braziers (2 diagonal on mobile GPUs to cut fragment cost)
       _brazierLights.length = 0;
-      for (var i = 0; i < BRAZIER_COORDS.length; i++) {
+      var brazierStep = _isMobileGpu ? 2 : 1;
+      for (var i = 0; i < BRAZIER_COORDS.length; i += brazierStep) {
         var bc = BRAZIER_COORDS[i];
-        var pt = new THREE.PointLight(0xFF9922, 0.84, 7.5, 1.8);
+        var pt = new THREE.PointLight(0xFF9922, _isMobileGpu ? 0.92 : 0.84, 7.5, 1.8);
         pt.position.set(bc.x, bc.y, bc.z);
         pt.castShadow = false;
+        pt.userData.brazierPhase = bc.phase;
+        pt.userData.brazierY = bc.y;
         _lightRig.add(pt);
         _brazierLights.push(pt);
       }
@@ -407,15 +442,17 @@
     var t = (typeof elapsed === 'number' && !isNaN(elapsed)) ? elapsed : 0.0;
     var safeDt = (typeof dt === 'number' && dt > 0.0 && dt < 0.25) ? dt : (1.0 / 60.0);
 
-    // Organic async firelight flicker on all 4 corner braziers
+    // Organic async firelight flicker on corner braziers
     for (var i = 0; i < _brazierLights.length; i++) {
-      var ph = BRAZIER_COORDS[i].phase;
-      var flick = 0.84
+      var pt = _brazierLights[i];
+      var ph = (pt.userData && typeof pt.userData.brazierPhase === 'number') ? pt.userData.brazierPhase : BRAZIER_COORDS[i].phase;
+      var baseY = (pt.userData && typeof pt.userData.brazierY === 'number') ? pt.userData.brazierY : BRAZIER_COORDS[i].y;
+      var flick = (_isMobileGpu ? 0.92 : 0.84)
         + 0.13 * Math.sin(t * 7.3 + ph)
         + 0.08 * Math.sin(t * 13.9 + ph * 1.7)
         + 0.05 * Math.cos(t * 21.4 + ph * 0.6);
-      _brazierLights[i].intensity = flick;
-      _brazierLights[i].position.y = BRAZIER_COORDS[i].y + 0.04 * Math.sin(t * 6.1 + ph);
+      pt.intensity = flick;
+      pt.position.y = baseY + 0.04 * Math.sin(t * 6.1 + ph);
     }
 
     // Celebratory sunlight swell (e.g. Gargoyle sunbeam shatter / Exit unlock)
@@ -430,8 +467,11 @@
       _renderer.toneMappingExposure = BASE_EXPOSURE;
     }
 
-    // Drift sunlit courtyard pollen motes in-place (zero allocations)
-    if (_moteGeometry && _moteBasePos && _moteSeeds) {
+    // Drift sunlit courtyard pollen motes in-place (throttled buffer upload on mobile GPUs)
+    _moteAccum += safeDt;
+    var moteInterval = _isMobileGpu ? 0.042 : 0.0;
+    if (_moteGeometry && _moteBasePos && _moteSeeds && _moteAccum >= moteInterval) {
+      _moteAccum = 0.0;
       var posAttr = _moteGeometry.getAttribute('position');
       var arr = posAttr.array;
       for (var m = 0; m < MOTE_COUNT; m++) {
@@ -453,6 +493,14 @@
     var t = (typeof elapsed === 'number' && !isNaN(elapsed)) ? elapsed : 0.0;
 
     updateLightsAndMotes(safeDt, t);
+
+    if (_isMobileGpu && _renderer.shadowMap && _renderer.shadowMap.enabled && !_renderer.shadowMap.autoUpdate) {
+      _shadowAccum += safeDt;
+      if (_shadowAccum >= 0.05) {
+        _shadowAccum = 0.0;
+        _renderer.shadowMap.needsUpdate = true;
+      }
+    }
 
     var appliedShake = false;
     if (_shakeTimer > 0.0) {

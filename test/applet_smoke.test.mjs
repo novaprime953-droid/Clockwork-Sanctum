@@ -1126,3 +1126,43 @@ test('Centralized EventDispatcher and LevelCompleteOverlay Next Level, Replay, A
   assert.ok(appSrc.includes("window.addEventListener('game:open-armory'"));
 });
 
+test('Android native immersive fullscreen, multi-device responsive screens, and mobile WebGL speedup are wired cleanly', () => {
+  const mainActSrc = fs.readFileSync(
+    path.join(ROOT, 'android/app/src/main/java/com/clockworksanctum/game/MainActivity.java'),
+    'utf8'
+  );
+  assert.ok(mainActSrc.includes('WindowCompat.setDecorFitsSystemWindows'));
+  assert.ok(mainActSrc.includes('WindowInsetsControllerCompat'));
+  assert.ok(mainActSrc.includes('LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES'));
+  assert.ok(mainActSrc.includes('OVER_SCROLL_NEVER'));
+
+  const stylesSrc = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values/styles.xml'), 'utf8');
+  assert.ok(stylesSrc.includes('android:windowFullscreen'));
+  const stylesV28Src = fs.readFileSync(path.join(ROOT, 'android/app/src/main/res/values-v28/styles.xml'), 'utf8');
+  assert.ok(stylesV28Src.includes('shortEdges'));
+
+  const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+  assert.ok(appSrc.includes('backbutton'));
+  assert.ok(appSrc.includes('cs-native-app'));
+
+  const cssSrc = fs.readFileSync(path.join(ROOT, 'src/style.css'), 'utf8');
+  assert.ok(cssSrc.includes('100dvh'), 'Expected 100dvh mobile game viewport locking');
+  assert.ok(cssSrc.includes('overscroll-behavior: none'));
+  assert.ok(!cssSrc.includes('backdrop-filter:'), 'Expected backdrop-filter over WebGL canvas to be removed for Android FPS');
+
+  const landscapeIdx = cssSrc.indexOf('@media (max-height: 540px)');
+  assert.ok(landscapeIdx !== -1);
+  const landscapeSection = cssSrc.slice(landscapeIdx);
+  assert.ok(landscapeSection.includes('.cs-hero-deck'), 'Landscape mobile HUD must keep Hero/Astral Aid deck accessible');
+
+  const mainJsSrc = fs.readFileSync(path.join(ROOT, 'public/js/main.js'), 'utf8');
+  assert.ok(mainJsSrc.includes('computeEffectiveDpr'));
+  assert.ok(mainJsSrc.includes('visualViewport'));
+  assert.ok(mainJsSrc.includes('renderer.compile'));
+
+  const vfxPostSrc = fs.readFileSync(path.join(ROOT, 'public/js/vfx-post.js'), 'utf8');
+  assert.ok(vfxPostSrc.includes('detectGpuProfile'));
+  assert.ok(vfxPostSrc.includes('PCFShadowMap'));
+});
+
+

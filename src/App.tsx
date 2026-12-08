@@ -36,8 +36,28 @@ const ORDERED_ENGINE_SCRIPTS: readonly string[] = [
 ];
 
 interface SanctumWindow extends Window {
+  Capacitor?: {
+    isNativePlatform?: () => boolean;
+    getPlatform?: () => string;
+    Plugins?: {
+      App?: {
+        addListener?: (
+          eventName: string,
+          handler: () => void,
+        ) => Promise<{ remove?: () => void }> | { remove?: () => void };
+        exitApp?: () => void;
+      };
+    };
+  };
   GAME?: {
     Main?: unknown;
+    HUD?: {
+      isWelcomeOpen?: () => boolean;
+      isWelcomeDrawerOpen?: () => boolean;
+      closeWelcomeDrawer?: () => void;
+      openWelcome?: () => void;
+      showToast?: (msg: string, tone?: string) => void;
+    };
     EventDispatcher?: {
       dispatch?: (eventName: string, detail?: Record<string, unknown>) => unknown;
     };
@@ -72,6 +92,12 @@ export function App() {
   const [adPreview, setAdPreview] = useState<WebAdPreviewState | null>(null);
   const [shopOpen, setShopOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const modalStateRef = useRef({ adOpen: false, shopOpen: false, settingsOpen: false });
+  const lastBackExitAtRef = useRef(0);
+
+  modalStateRef.current.adOpen = Boolean(adPreview?.open);
+  modalStateRef.current.shopOpen = shopOpen;
+  modalStateRef.current.settingsOpen = settingsOpen;
 
   useEffect(() => {
     attachAdMobGlobalBridge();
@@ -82,6 +108,68 @@ export function App() {
     });
 
     const win = window as unknown as SanctumWindow;
+    const isNative = Boolean(win.Capacitor?.isNativePlatform?.());
+    const isTouch = 'ontouchstart' in window || (navigator.maxTouchPoints || 0) > 0;
+    document.documentElement.classList.toggle('cs-native-app', isNative);
+    document.documentElement.classList.toggle('cs-touch-device', isTouch);
+
+    const onContextMenu = (ev: MouseEvent) => {
+      ev.preventDefault();
+    };
+    document.addEventListener('contextmenu', onContextMenu);
+
+    const handleAndroidBack = () => {
+      if (modalStateRef.current.adOpen) {
+        completeWebAdPreview(false);
+        return true;
+      }
+      if (modalStateRef.current.settingsOpen) {
+        setSettingsOpen(false);
+        return true;
+      }
+      if (modalStateRef.current.shopOpen) {
+        setShopOpen(false);
+        return true;
+      }
+      const hud = win.GAME?.HUD;
+      if (hud?.isWelcomeDrawerOpen?.()) {
+        hud.closeWelcomeDrawer?.();
+        return true;
+      }
+      if (hud && typeof hud.isWelcomeOpen === 'function' && !hud.isWelcomeOpen()) {
+        hud.openWelcome?.();
+        return true;
+      }
+      const now = Date.now();
+      if (now - lastBackExitAtRef.current < 1900) {
+        win.Capacitor?.Plugins?.App?.exitApp?.();
+        return true;
+      }
+      lastBackExitAtRef.current = now;
+      hud?.showToast?.('Press Back again to exit', 'info');
+      return true;
+    };
+
+    const onDocBackButton = (ev: Event) => {
+      ev.preventDefault();
+      handleAndroidBack();
+    };
+    document.addEventListener('backbutton', onDocBackButton);
+
+    let capBackHandle: { remove?: () => void } | null = null;
+    const capApp = win.Capacitor?.Plugins?.App;
+    if (capApp?.addListener) {
+      const maybePromise = capApp.addListener('backButton', () => {
+        handleAndroidBack();
+      });
+      if (maybePromise && typeof (maybePromise as Promise<{ remove?: () => void }>).then === 'function') {
+        void (maybePromise as Promise<{ remove?: () => void }>).then((handle) => {
+          capBackHandle = handle;
+        });
+      } else {
+        capBackHandle = maybePromise as { remove?: () => void };
+      }
+    }
 
     const onOpenShop = () => setShopOpen(true);
     const onCloseShop = () => setShopOpen(false);
@@ -130,6 +218,9 @@ export function App() {
 
     return () => {
       unsubAd();
+      document.removeEventListener('contextmenu', onContextMenu);
+      document.removeEventListener('backbutton', onDocBackButton);
+      capBackHandle?.remove?.();
       window.removeEventListener('game:open-shop', onOpenShop);
       window.removeEventListener('game:open-armory', onOpenShop);
       window.removeEventListener('game:close-shop', onCloseShop);
