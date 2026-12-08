@@ -43,6 +43,9 @@ interface LevelCompleteGlobalBridge {
   GAME?: {
     ReactVictoryActive?: boolean;
     LEVEL_COUNT?: number;
+    EventDispatcher?: {
+      dispatch?: (eventName: string, detail?: Record<string, unknown>) => unknown;
+    };
     Simulation?: {
       getState?: () => SimStateSnapshot | null;
       loadLevel?: (levelId: number, silent?: boolean) => void;
@@ -72,6 +75,15 @@ interface LevelCompleteGlobalBridge {
       label?: string;
     } | null;
   };
+}
+
+function dispatchEngineEvent(eventName: string, detail?: Record<string, unknown>): void {
+  const g = (window as unknown as LevelCompleteGlobalBridge).GAME;
+  if (g?.EventDispatcher && typeof g.EventDispatcher.dispatch === 'function') {
+    g.EventDispatcher.dispatch(eventName, detail || {});
+    return;
+  }
+  window.dispatchEvent(new CustomEvent(eventName, { detail: detail || {} }));
 }
 
 function isHudHiddenByQuery(): boolean {
@@ -148,6 +160,7 @@ export function LevelCompleteOverlay() {
   const [animatedScore, setAnimatedScore] = useState(0);
   const [animatedShards, setAnimatedShards] = useState(0);
   const [busyAd, setBusyAd] = useState(false);
+  const [busyNext, setBusyNext] = useState(false);
   const [transitionState, setTransitionState] = useState<{
     active: boolean;
     phase: 'in' | 'out';
@@ -258,8 +271,7 @@ export function LevelCompleteOverlay() {
     try {
       const granted = await showRewarded('victory2x');
       if (granted) {
-        const g = (window as unknown as LevelCompleteGlobalBridge).GAME;
-        g?.Simulation?.claimVictoryDoubleShards?.();
+        dispatchEngineEvent('game:claim-double-shards', { levelId: scoreInfo.levelId });
         void hapticReward();
       }
     } finally {
@@ -268,18 +280,22 @@ export function LevelCompleteOverlay() {
   };
 
   const handleReplay = () => {
+    if (busyNext) return;
     void hapticTap();
-    const g = (window as unknown as LevelCompleteGlobalBridge).GAME;
-    g?.Audio?.playSelect?.();
-    g?.Simulation?.resetLevel?.();
+    setTransitionState({ active: false, phase: 'out', nextPreview: null });
+    dispatchEngineEvent('game:replay-level', { levelId: scoreInfo.levelId });
   };
 
   const handleOpenShop = () => {
     void hapticTap();
-    window.dispatchEvent(new CustomEvent('game:open-shop'));
+    const g = (window as unknown as LevelCompleteGlobalBridge).GAME;
+    g?.Audio?.playSelect?.();
+    dispatchEngineEvent('game:open-armory', { source: 'level-complete', levelId: scoreInfo.levelId });
   };
 
   const handleNextLevelTransition = async () => {
+    if (busyNext) return;
+    setBusyNext(true);
     void hapticTap();
     const curLvl = scoreInfo.levelId;
     const targetPreview = readNextLevelPreview(curLvl + 1);
@@ -304,15 +320,18 @@ export function LevelCompleteOverlay() {
     g?.Audio?.playSelect?.();
 
     if (prefersReduced) {
-      g?.Simulation?.loadLevel?.(targetPreview.id, false);
+      dispatchEngineEvent('game:next-level', { levelId: targetPreview.id, fromLevelId: curLvl });
+      setBusyNext(false);
       return;
     }
 
+    dispatchEngineEvent('game:level-transition', { fromLevelId: curLvl, toLevelId: targetPreview.id });
     setTransitionState({ active: true, phase: 'in', nextPreview: targetPreview });
 
     const swapTimer = window.setTimeout(() => {
-      g?.Simulation?.loadLevel?.(targetPreview.id, false);
+      dispatchEngineEvent('game:next-level', { levelId: targetPreview.id, fromLevelId: curLvl });
       setTransitionState((prev) => ({ ...prev, phase: 'out' }));
+      setBusyNext(false);
     }, 380);
 
     const endTimer = window.setTimeout(() => {
@@ -419,6 +438,7 @@ export function LevelCompleteOverlay() {
               <button
                 type="button"
                 className="cs-vic-btn cs-lvlcomp-btn"
+                disabled={busyNext}
                 onClick={handleReplay}
               >
                 Replay
@@ -435,9 +455,10 @@ export function LevelCompleteOverlay() {
               <button
                 type="button"
                 className="cs-vic-btn is-primary cs-lvlcomp-btn is-cta"
+                disabled={busyNext}
                 onClick={() => void handleNextLevelTransition()}
               >
-                Next Level (Lv {nextPreview.id}) →
+                {busyNext ? 'Loading...' : `Next Level (Lv ${nextPreview.id}) →`}
               </button>
             </div>
           </div>

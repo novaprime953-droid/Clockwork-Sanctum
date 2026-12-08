@@ -16,6 +16,7 @@ import { LevelCompleteOverlay } from './components/LevelCompleteOverlay';
 const ORDERED_ENGINE_SCRIPTS: readonly string[] = [
   './lib/three.min.js',
   './js/config.js',
+  './js/event-dispatcher.js',
   './js/progression.js',
   './js/daily-mission-manager.js',
   './js/boss-manager.js',
@@ -37,6 +38,15 @@ const ORDERED_ENGINE_SCRIPTS: readonly string[] = [
 interface SanctumWindow extends Window {
   GAME?: {
     Main?: unknown;
+    EventDispatcher?: {
+      dispatch?: (eventName: string, detail?: Record<string, unknown>) => unknown;
+    };
+    Simulation?: {
+      getState?: () => { levelId?: number } | null;
+      loadLevel?: (levelId: number, silent?: boolean) => void;
+      resetLevel?: () => void;
+      claimVictoryDoubleShards?: () => number;
+    };
   };
 }
 
@@ -71,16 +81,44 @@ export function App() {
       setAdPreview(state);
     });
 
+    const win = window as unknown as SanctumWindow;
+
     const onOpenShop = () => setShopOpen(true);
     const onCloseShop = () => setShopOpen(false);
     const onOpenSettings = () => setSettingsOpen(true);
     const onCloseSettings = () => setSettingsOpen(false);
+    const onNextLevel = (ev: Event) => {
+      setShopOpen(false);
+      setSettingsOpen(false);
+      if (!win.GAME?.EventDispatcher?.dispatch) {
+        const detail = (ev as CustomEvent<{ levelId?: number; silent?: boolean }>)?.detail;
+        const curId = win.GAME?.Simulation?.getState?.()?.levelId ?? 1;
+        const nextId = typeof detail?.levelId === 'number' && detail.levelId >= 1 ? detail.levelId : curId + 1;
+        win.GAME?.Simulation?.loadLevel?.(nextId, Boolean(detail?.silent));
+      }
+    };
+    const onReplayLevel = () => {
+      setShopOpen(false);
+      setSettingsOpen(false);
+      if (!win.GAME?.EventDispatcher?.dispatch) {
+        win.GAME?.Simulation?.resetLevel?.();
+      }
+    };
+    const onClaimDouble = () => {
+      if (!win.GAME?.EventDispatcher?.dispatch) {
+        win.GAME?.Simulation?.claimVictoryDoubleShards?.();
+      }
+    };
+
     window.addEventListener('game:open-shop', onOpenShop);
+    window.addEventListener('game:open-armory', onOpenShop);
     window.addEventListener('game:close-shop', onCloseShop);
     window.addEventListener('game:open-settings', onOpenSettings);
     window.addEventListener('game:close-settings', onCloseSettings);
+    window.addEventListener('game:next-level', onNextLevel);
+    window.addEventListener('game:replay-level', onReplayLevel);
+    window.addEventListener('game:claim-double-shards', onClaimDouble);
 
-    const win = window as unknown as SanctumWindow;
     if (!bootedRef.current && !win.GAME?.Main) {
       bootedRef.current = true;
       void (async () => {
@@ -93,9 +131,13 @@ export function App() {
     return () => {
       unsubAd();
       window.removeEventListener('game:open-shop', onOpenShop);
+      window.removeEventListener('game:open-armory', onOpenShop);
       window.removeEventListener('game:close-shop', onCloseShop);
       window.removeEventListener('game:open-settings', onOpenSettings);
       window.removeEventListener('game:close-settings', onCloseSettings);
+      window.removeEventListener('game:next-level', onNextLevel);
+      window.removeEventListener('game:replay-level', onReplayLevel);
+      window.removeEventListener('game:claim-double-shards', onClaimDouble);
     };
   }, []);
 

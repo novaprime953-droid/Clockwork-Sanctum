@@ -2793,6 +2793,7 @@
       '<div class="cs-victory-actions">' +
         '<button type="button" class="cs-vic-btn is-ad-reward cs-outlined-text" id="cs-vic-ad2x">🎬 2× Shards (Ad)</button>' +
         '<button type="button" class="cs-vic-btn cs-outlined-text" id="cs-vic-replay">Replay</button>' +
+        '<button type="button" class="cs-vic-btn cs-outlined-text" id="cs-vic-armory">Armory</button>' +
         '<button type="button" class="cs-vic-btn is-primary cs-outlined-text" id="cs-vic-next">Next Island →</button>' +
       '</div>';
     _root.appendChild(vic);
@@ -3078,6 +3079,7 @@
     _els.vicMeta = vic.querySelector('#cs-vic-meta');
     _els.vicAd2x = vic.querySelector('#cs-vic-ad2x');
     _els.vicReplay = vic.querySelector('#cs-vic-replay');
+    _els.vicArmory = vic.querySelector('#cs-vic-armory');
     _els.vicNext = vic.querySelector('#cs-vic-next');
 
     _els.ambBanner = amb;
@@ -3092,7 +3094,17 @@
     blitPortrait(_els.tlPortrait, 'warrior_med');
 
     _els.muteBtn.addEventListener('click', handleToggleMute);
-    _els.vicReplay.addEventListener('click', handleReset);
+    _els.vicReplay.addEventListener('click', function () {
+      if (window.GAME.EventDispatcher && typeof window.GAME.EventDispatcher.dispatch === 'function') {
+        playUiClick();
+        window.GAME.EventDispatcher.dispatch('game:replay-level', {});
+      } else {
+        handleReset();
+      }
+    });
+    if (_els.vicArmory) {
+      _els.vicArmory.addEventListener('click', openShopOverlay);
+    }
     _els.ambUndo.addEventListener('click', handleUndo);
     _els.ambRetry.addEventListener('click', handleReset);
 
@@ -3100,7 +3112,9 @@
       playUiClick();
       var bridge = getAdMobBridge();
       var applyDouble = function () {
-        if (window.GAME.Simulation && typeof window.GAME.Simulation.claimVictoryDoubleShards === 'function') {
+        if (window.GAME.EventDispatcher && typeof window.GAME.EventDispatcher.dispatch === 'function') {
+          window.GAME.EventDispatcher.dispatch('game:claim-double-shards', {});
+        } else if (window.GAME.Simulation && typeof window.GAME.Simulation.claimVictoryDoubleShards === 'function') {
           window.GAME.Simulation.claimVictoryDoubleShards();
         }
       };
@@ -3133,13 +3147,19 @@
     _els.vicNext.addEventListener('click', function () {
       var curLvl = (_lastState && _lastState.levelId) ? Number(_lastState.levelId) : 1;
       var nextLvl = curLvl + 1;
+      var advanceFn = function () {
+        if (window.GAME.EventDispatcher && typeof window.GAME.EventDispatcher.dispatch === 'function') {
+          playUiClick();
+          window.GAME.EventDispatcher.dispatch('game:next-level', { levelId: nextLvl, fromLevelId: curLvl });
+        } else {
+          handleSelectLevel(nextLvl);
+        }
+      };
       var bridge = getAdMobBridge();
       if (bridge && typeof bridge.maybeShowInterstitialAfterClear === 'function') {
-        bridge.maybeShowInterstitialAfterClear(curLvl).then(function () {
-          handleSelectLevel(nextLvl);
-        });
+        bridge.maybeShowInterstitialAfterClear(curLvl).then(advanceFn);
       } else {
-        handleSelectLevel(nextLvl);
+        advanceFn();
       }
     });
   }

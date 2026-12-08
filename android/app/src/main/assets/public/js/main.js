@@ -1199,7 +1199,11 @@
         if (curState && curState.victory) {
           e.preventDefault();
           var nextLv = (curState.levelId || 1) + 1;
-          if (typeof Sim.loadLevel === 'function') Sim.loadLevel(nextLv);
+          if (window.GAME.EventDispatcher && typeof window.GAME.EventDispatcher.dispatch === 'function') {
+            window.GAME.EventDispatcher.dispatch('game:next-level', { levelId: nextLv });
+          } else if (typeof Sim.loadLevel === 'function') {
+            Sim.loadLevel(nextLv);
+          }
         } else if (curState && curState.defeated && key === 'Enter') {
           e.preventDefault();
           if (typeof Sim.undo === 'function') Sim.undo();
@@ -1260,18 +1264,25 @@
     function loadLevel(levelId) {
       unlockAudioOnce();
       var lv = parseInt(levelId, 10);
-      if (lv >= 1 && window.GAME.Simulation && typeof window.GAME.Simulation.loadLevel === 'function') {
-        window.GAME.Simulation.loadLevel(lv);
+      if (lv >= 1) {
+        if (window.GAME.EventDispatcher && typeof window.GAME.EventDispatcher.dispatch === 'function') {
+          window.GAME.EventDispatcher.dispatch('game:select-level', { levelId: lv });
+        } else if (window.GAME.Simulation && typeof window.GAME.Simulation.loadLevel === 'function') {
+          window.GAME.Simulation.loadLevel(lv);
+        }
       }
     }
 
     function nextLevel() {
       unlockAudioOnce();
       var Sim = window.GAME.Simulation;
-      if (!Sim || typeof Sim.loadLevel !== 'function') return;
-      var cur = Sim.getState ? Sim.getState() : null;
+      var cur = (Sim && Sim.getState) ? Sim.getState() : null;
       var nextLv = cur && cur.levelId ? (cur.levelId + 1) : 1;
-      Sim.loadLevel(nextLv);
+      if (window.GAME.EventDispatcher && typeof window.GAME.EventDispatcher.dispatch === 'function') {
+        window.GAME.EventDispatcher.dispatch('game:next-level', { levelId: nextLv });
+      } else if (Sim && typeof Sim.loadLevel === 'function') {
+        Sim.loadLevel(nextLv);
+      }
     }
 
     function endTurn() {
@@ -1290,7 +1301,9 @@
 
     function resetLevel() {
       unlockAudioOnce();
-      if (window.GAME.Simulation && typeof window.GAME.Simulation.resetLevel === 'function') {
+      if (window.GAME.EventDispatcher && typeof window.GAME.EventDispatcher.dispatch === 'function') {
+        window.GAME.EventDispatcher.dispatch('game:replay-level', {});
+      } else if (window.GAME.Simulation && typeof window.GAME.Simulation.resetLevel === 'function') {
         window.GAME.Simulation.resetLevel();
       }
     }
@@ -1684,6 +1697,10 @@
 
     hoverRingMesh = buildHoverRing();
     scene.add(hoverRingMesh);
+
+    if (window.GAME.EventDispatcher && typeof window.GAME.EventDispatcher.init === 'function') {
+      window.GAME.EventDispatcher.init();
+    }
 
     var startLevel = resolveInitialLevel();
     var initChangeFired = false;

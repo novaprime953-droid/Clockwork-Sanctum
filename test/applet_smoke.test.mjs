@@ -40,13 +40,22 @@ function createGameSandbox() {
     },
     navigator: { vibrate: () => false },
   };
+  const domListeners = {};
   sandbox.window = sandbox;
-  sandbox.dispatchEvent = () => true;
-  sandbox.addEventListener = () => {};
+  sandbox.addEventListener = (type, fn) => {
+    if (!domListeners[type]) domListeners[type] = [];
+    domListeners[type].push(fn);
+  };
+  sandbox.dispatchEvent = (ev) => {
+    const list = ev && ev.type && domListeners[ev.type] ? domListeners[ev.type].slice() : [];
+    for (const fn of list) fn(ev);
+    return true;
+  };
 
   vm.createContext(sandbox);
   for (const file of [
     'public/js/config.js',
+    'public/js/event-dispatcher.js',
     'public/js/progression.js',
     'public/js/daily-mission-manager.js',
     'public/js/boss-manager.js',
@@ -61,6 +70,7 @@ function createGameSandbox() {
     });
   }
 
+  sandbox.GAME.EventDispatcher.init();
   sandbox.GAME.VfxManager.init(null);
   sandbox.GAME.TutorialManager.init();
 
@@ -115,6 +125,7 @@ test('all engine scripts, shop UI, privacy policy, PWA assets, and Android deliv
     'public/privacy-policy.html',
     'public/lib/three.min.js',
     'public/js/config.js',
+    'public/js/event-dispatcher.js',
     'public/js/progression.js',
     'public/js/daily-mission-manager.js',
     'public/js/boss-manager.js',
@@ -1051,3 +1062,67 @@ test('Simulation handles rotatingObstacles, movingPlatforms, and shiftingEmitter
   const hudSrc = fs.readFileSync(path.join(ROOT, 'public/js/hud.js'), 'utf8');
   assert.ok(hudSrc.includes('cs-mod-strip'));
 });
+
+test('Centralized EventDispatcher and LevelCompleteOverlay Next Level, Replay, Armory, and 2x Shards actions work end-to-end', () => {
+  const { sandbox } = createGameSandbox();
+  const sim = sandbox.GAME.Simulation;
+  const disp = sandbox.GAME.EventDispatcher;
+  const prog = sandbox.GAME.Progress;
+  assert.ok(disp && typeof disp.dispatch === 'function', 'Expected GAME.EventDispatcher');
+
+  const eventsSeen = [];
+  sandbox.addEventListener('game:open-shop', () => eventsSeen.push('game:open-shop'));
+  sandbox.addEventListener('game:sim-state', (ev) => {
+    if (ev && ev.detail) eventsSeen.push(`sim:${ev.detail.levelId}:${Boolean(ev.detail.victory)}`);
+  });
+
+  // 1. Solve Level 1 -> victory === true
+  sim.loadLevel(1, false);
+  for (const step of sandbox.GAME.LEVEL_SOLUTIONS[1]) {
+    sim.executeAction(step, false);
+  }
+  assert.equal(sim.getState().victory, true);
+
+  // 2. 2x Shards via EventDispatcher
+  const shardsBefore = prog.getSummary().sunShards;
+  disp.dispatch('game:claim-double-shards', { levelId: 1 });
+  assert.equal(sim.getState().lastDoubleClaimed, true);
+  assert.ok(prog.getSummary().sunShards > shardsBefore);
+
+  // 3. Armory button event forwards cleanly to game:open-shop
+  sandbox.dispatchEvent(new sandbox.CustomEvent('game:open-armory', { detail: { source: 'level-complete' } }));
+  assert.ok(eventsSeen.includes('game:open-shop'));
+
+  // 4. Replay button restarts current level & clears victory state
+  sandbox.dispatchEvent(new sandbox.CustomEvent('game:replay-level', { detail: { levelId: 1 } }));
+  assert.equal(sim.getState().levelId, 1);
+  assert.equal(sim.getState().victory, false);
+  assert.equal(sim.getState().steps, 0);
+
+  // 5. Solve Level 1 again -> Next Level advances directly to Level 2
+  for (const step of sandbox.GAME.LEVEL_SOLUTIONS[1]) {
+    sim.executeAction(step, false);
+  }
+  assert.equal(sim.getState().victory, true);
+  sandbox.dispatchEvent(new sandbox.CustomEvent('game:next-level', { detail: { levelId: 2, fromLevelId: 1 } }));
+  assert.equal(sim.getState().levelId, 2);
+  assert.equal(sim.getState().victory, false);
+
+  // 6. Verify CSS pointer-events fix & React wiring in LevelCompleteOverlay.tsx and App.tsx
+  const cssSrc = fs.readFileSync(path.join(ROOT, 'src/style.css'), 'utf8');
+  const lvlCompBlock = cssSrc.slice(cssSrc.indexOf('.cs-lvlcomp-backdrop'), cssSrc.indexOf('.cs-lvlcomp-card'));
+  assert.ok(lvlCompBlock.includes('pointer-events: auto'), 'Expected .cs-lvlcomp-backdrop to set pointer-events: auto inside #root');
+
+  const overlaySrc = fs.readFileSync(path.join(ROOT, 'src/components/LevelCompleteOverlay.tsx'), 'utf8');
+  assert.ok(overlaySrc.includes('game:next-level'));
+  assert.ok(overlaySrc.includes('game:replay-level'));
+  assert.ok(overlaySrc.includes('game:open-armory'));
+  assert.ok(overlaySrc.includes('game:claim-double-shards'));
+
+  const appSrc = fs.readFileSync(path.join(ROOT, 'src/App.tsx'), 'utf8');
+  assert.ok(appSrc.includes('./js/event-dispatcher.js'));
+  assert.ok(appSrc.includes("window.addEventListener('game:next-level'"));
+  assert.ok(appSrc.includes("window.addEventListener('game:replay-level'"));
+  assert.ok(appSrc.includes("window.addEventListener('game:open-armory'"));
+});
+

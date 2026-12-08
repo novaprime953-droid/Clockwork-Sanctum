@@ -100,7 +100,7 @@ define(['./workbox-f0c192c2'], (function (workbox) { 'use strict';
     "revision": "62f4dfeb754fa0c2833cd6f3c3163feb"
   }, {
     "url": "index.html",
-    "revision": "157f88ac208d3d1ec0b1c9457a829b4a"
+    "revision": "1705f9af57fa75b1c2f864736c6cb842"
   }, {
     "url": "icon.svg",
     "revision": "0d0f65753077b100e1e30c30996e862c"
@@ -142,13 +142,16 @@ define(['./workbox-f0c192c2'], (function (workbox) { 'use strict';
     "revision": "bef1fb4f243ca443d8b998feae38716b"
   }, {
     "url": "js/main.js",
-    "revision": "52b8cf19e39815af5966b2407d000e96"
+    "revision": "9381b6e1226c4c1fa2c2a1675d2169c7"
   }, {
     "url": "js/levels.js",
     "revision": "d7e2aae7ffb1d5a9069774656a857fda"
   }, {
     "url": "js/hud.js",
-    "revision": "2b77847f0a1a2d46d966f976ccd2d458"
+    "revision": "38f99d7bd11791f84429dc437a3401df"
+  }, {
+    "url": "js/event-dispatcher.js",
+    "revision": "261f0cc5ba71def6cb0f5fa6dc896fe5"
   }, {
     "url": "js/daily-mission-manager.js",
     "revision": "4b38dc0fdca5ddaaf9312bb54c037d67"
@@ -165,16 +168,16 @@ define(['./workbox-f0c192c2'], (function (workbox) { 'use strict';
     "url": "js/audio.js",
     "revision": "1d95c1386d2069ad14c82691a9879edb"
   }, {
-    "url": "assets/web-DxdNDGDd.js",
+    "url": "assets/web-B0n9ooY6.js",
     "revision": null
   }, {
-    "url": "assets/web-BKimK1aM.js",
+    "url": "assets/web-3fgSiIrp.js",
     "revision": null
   }, {
-    "url": "assets/index-DV-IiTUD.css",
+    "url": "assets/index-SmHvZqbE.js",
     "revision": null
   }, {
-    "url": "assets/index-BvsarqgJ.js",
+    "url": "assets/index-DanVQoha.css",
     "revision": null
   }, {
     "url": "assets/welcome/mascot_warrior.png",
